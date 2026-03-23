@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoxTask</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <div class="topbar">
+        <div class="brand-block">
+          <div class="brand-mark">VX</div>
+          <div>
+            <p class="brand-label">Project Review Build</p>
+            <strong class="brand-title">VoxTask</strong>
+          </div>
+        </div>
+        <button id="themeToggle" class="ghost-btn theme-toggle" type="button" aria-label="Toggle color theme">
+          <span id="themeToggleIcon">Dark</span>
+        </button>
+      </div>
+
+      <header class="hero-card">
+        <div class="hero-copy">
+          <p class="eyebrow">Offline-first productivity</p>
+          <h1>VoxTask</h1>
+          <p class="hero-text">
+            Create, update, complete, and manage tasks using natural voice or typed commands.
+            Built from the review document with fast responses, local backup, and a neat task-focused UI.
+          </p>
+          <div class="hero-metrics">
+            <div class="metric-card">
+              <span>Command modes</span>
+              <strong>Voice + Manual</strong>
+            </div>
+            <div class="metric-card">
+              <span>Task actions</span>
+              <strong>Add, Edit, Delete, View</strong>
+            </div>
+            <div class="metric-card">
+              <span>Storage model</span>
+              <strong>Online sync + offline queue</strong>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button id="startVoiceBtn" class="primary-btn">Start listening</button>
+            <button id="demoBtn" class="ghost-btn">Try sample command</button>
+            <button id="enableNotificationsBtn" class="ghost-btn" type="button">Enable reminders</button>
+            <button id="testNotificationBtn" class="ghost-btn" type="button">Test in 10 sec</button>
+          </div>
+        </div>
+        <div class="status-panel">
+          <div class="status-item">
+            <span>Status</span>
+            <strong id="connectionBadge">Checking...</strong>
+          </div>
+          <div class="status-item">
+            <span>Voice</span>
+            <strong id="voiceBadge">Idle</strong>
+          </div>
+          <div class="status-item">
+            <span>Pending queue</span>
+            <strong id="queueBadge">0 actions</strong>
+          </div>
+          <div class="status-item">
+            <span>Notifications</span>
+            <strong id="notificationBadge">Checking...</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="grid-layout">
+        <section class="panel input-panel">
+          <div class="panel-heading">
+            <h2>Voice Command Console</h2>
+            <p>Examples: "Add task submit mini project tomorrow at 5 PM", "Complete mini project"</p>
+          </div>
+          <form id="commandForm" class="command-form">
+            <textarea id="commandInput" rows="4" placeholder="Speak or type a command..."></textarea>
+            <div class="button-row">
+              <button type="submit" class="primary-btn">Execute command</button>
+              <button type="button" id="parseBtn" class="ghost-btn">Preview parse</button>
+            </div>
+          </form>
+          <div id="commandResult" class="command-result"></div>
+        </section>
+
+        <section class="panel quick-add-panel">
+          <div class="panel-heading">
+            <h2>Quick Add Task</h2>
+            <p>Manual entry stays in sync with the voice workflow.</p>
+          </div>
+          <form id="taskForm" class="task-form">
+            <input id="taskTitle" type="text" placeholder="Task title" required />
+            <input id="taskDeadline" type="text" placeholder="Deadline, e.g. tomorrow at 6 pm" />
+            <textarea id="taskDescription" rows="3" placeholder="Short description"></textarea>
+            <div class="field-row">
+              <label class="toggle-field">
+                <input id="taskReminderEnabled" type="checkbox" />
+                <span>Enable reminder</span>
+              </label>
+              <label class="field-block compact-field">
+                <span>Remind before</span>
+                <select id="taskReminderMinutes">
+                  <option value="0">At task time</option>
+                  <option value="5">5 minutes before</option>
+                  <option value="10">10 minutes before</option>
+                  <option value="15">15 minutes before</option>
+                  <option value="30">30 minutes before</option>
+                  <option value="60">1 hour before</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="primary-btn">Create task</button>
+          </form>
+        </section>
+
+        <section class="panel tasks-panel full-span">
+          <div class="panel-heading tasks-header">
+            <div>
+              <h2>Task Board</h2>
+              <p>Pending tasks stay on top. Offline changes are stored locally and synced back automatically.</p>
+            </div>
+            <div class="toolbar">
+              <select id="statusFilter">
+                <option value="">All tasks</option>
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+              </select>
+              <input id="searchInput" type="search" placeholder="Search tasks" />
+            </div>
+          </div>
+          <div id="taskStats" class="task-stats"></div>
+          <div id="taskList" class="task-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="taskCardTemplate">
+      <article class="task-card">
+        <div class="task-main">
+          <div class="task-topline">
+            <span class="task-status"></span>
+            <span class="task-source"></span>
+            <span class="task-id-badge"></span>
+          </div>
+          <h3 class="task-title"></h3>
+          <p class="task-description"></p>
+          <div class="task-meta"></div>
+        </div>
+        <div class="task-actions">
+          <button data-action="toggle" class="ghost-btn small-btn">Toggle</button>
+          <button data-action="edit" class="ghost-btn small-btn">Edit</button>
+          <button data-action="delete" class="danger-btn small-btn">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <div id="editModal" class="modal-shell hidden" aria-hidden="true">
+      <div id="editModalBackdrop" class="modal-backdrop"></div>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="modal-kicker">Task editor</p>
+            <h2 id="editModalTitle">Edit task</h2>
+          </div>
+          <button id="closeModalBtn" class="ghost-btn small-btn" type="button">Close</button>
+        </div>
+        <form id="editTaskForm" class="modal-form">
+          <input id="editTaskId" type="hidden" />
+          <label class="field-block">
+            <span>Task title</span>
+            <input id="editTaskTitle" type="text" placeholder="Update task title" required />
+          </label>
+          <label class="field-block">
+            <span>Deadline</span>
+            <input id="editTaskDeadline" type="text" placeholder="Example: tomorrow at 6 pm or 2026-03-24T16:00+05:30" />
+          </label>
+          <label class="field-block">
+            <span>Description</span>
+            <textarea id="editTaskDescription" rows="4" placeholder="Update task description"></textarea>
+          </label>
+          <label class="field-block">
+            <span>Status</span>
+            <select id="editTaskStatus">
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+            </select>
+          </label>
+          <div class="field-row">
+            <label class="toggle-field">
+              <input id="editTaskReminderEnabled" type="checkbox" />
+              <span>Enable reminder</span>
+            </label>
+            <label class="field-block compact-field">
+              <span>Remind before</span>
+              <select id="editTaskReminderMinutes">
+                <option value="0">At task time</option>
+                <option value="5">5 minutes before</option>
+                <option value="10">10 minutes before</option>
+                <option value="15">15 minutes before</option>
+                <option value="30">30 minutes before</option>
+                <option value="60">1 hour before</option>
+              </select>
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button id="cancelModalBtn" class="ghost-btn" type="button">Cancel</button>
+            <button class="primary-btn" type="submit">Save changes</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="toast" class="toast hidden" aria-live="polite"></div>
+    <div id="alertStack" class="alert-stack" aria-live="assertive" aria-atomic="true"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
